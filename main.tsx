@@ -25,7 +25,7 @@ import {
 import { voices, type Voice } from "./voices";
 import { normalize, splitText } from "./text";
 import "./style.css";
-const example = "Oi, tudo bem? Que tal um café? Se quiser, eu faço agora.";
+const example = "Oiii! Tudo bem? Eu fiquei muuuito feliz com a sua mensagem.";
 const criteria = [
   "Naturalidade",
   "Clareza",
@@ -168,9 +168,11 @@ function App() {
       { date: "Original", config: defaults },
     ]),
     [reviews, rate] = stored<Evaluation[]>("reviews", []);
+  const [style, setStyle] = useState(0),
+    [variation, setVariation] = useState(0);
   const [profile, register] = useState<{
-    source: number[];
-    target: number[];
+    curves: Record<string, number[]>;
+    voices: number[][][];
   } | null>(null);
   const [listening, setListening] = useState(false),
     [compare, setCompare] = useState(0),
@@ -204,7 +206,7 @@ function App() {
     const small = (navigator as any).deviceMemory <= 4;
     const phrases = splitText(
       normalize(text || example, c.dict),
-      small ? 75 : 116,
+      small ? 70 : 106,
     );
     if (!phrases.length || !/[\p{L}]/u.test(phrases.join(" ")))
       return fail("Inclua palavras no texto.");
@@ -258,7 +260,7 @@ function App() {
       };
       w.postMessage({
         voice: v,
-        profile,
+        profile: { ...profile, style, variation },
         parts: phrases,
         speed: c.speed,
         pause: c.pause,
@@ -466,7 +468,7 @@ function App() {
                 <audio
                   ref={demo}
                   preload="none"
-                  src="./alex-demo.mp3"
+                  src="./alex-demo.mp3?v=13"
                   onPause={() => setListening(false)}
                   onPlay={() => setListening(true)}
                 />
@@ -474,7 +476,7 @@ function App() {
                   <AudioLines />
                 </span>
                 <div>
-                  <b>Alex</b>
+                  <b>Alex HD</b>
                   <small>Português do Brasil</small>
                 </div>
                 <button
@@ -498,11 +500,9 @@ function App() {
                 </button>
               </div>
               <label className="importVoice">
-                <b>
-                  {profile ? "Perfil carregado" : "Carregar perfil de Alex"}
-                </b>
+                <b>{profile ? "Perfil carregado" : "Carregar perfil HD"}</b>
                 <small>
-                  Escolha o arquivo JSON autorizado. Ele fica só nesta aba.
+                  Selecione Alex-HD-Web.json. Ele fica só nesta aba.
                 </small>
                 <input
                   type="file"
@@ -511,29 +511,88 @@ function App() {
                     const f = e.target.files?.[0];
                     if (!f) return;
                     try {
-                      if (f.size > 30000) throw Error();
+                      if (f.size > 6500000) throw Error();
                       const data = JSON.parse(await f.text());
                       if (
-                        ![data.source, data.target].every(
-                          (arr) =>
-                            Array.isArray(arr) &&
-                            arr.length === 256 &&
-                            arr.every(
-                              (n) => Number.isFinite(n) && Math.abs(n) < 100,
+                        data.format !== "AlexHD-1" ||
+                        !Array.isArray(data.voices) ||
+                        data.voices.length !== 3 ||
+                        !data.voices.every(
+                          (a: number[][]) =>
+                            Array.isArray(a) &&
+                            a.length === 4 &&
+                            a[0].length === 33792 &&
+                            a[1].length > 0 &&
+                            a[1].length <= 300 &&
+                            a[2].length === 192 &&
+                            a[3].length % 80 === 0 &&
+                            a[3].length <= 48000 &&
+                            a.every(
+                              (v) =>
+                                Array.isArray(v) && v.every(Number.isFinite),
                             ),
                         )
                       )
                         throw Error();
-                      register({ source: data.source, target: data.target });
+                      if (
+                        !data.curves ||
+                        ![
+                          "oi",
+                          "muito",
+                          "pergunta",
+                          "hein",
+                          "entao",
+                          "cafe",
+                          "cafe?",
+                          "cafe!",
+                        ].every(
+                          (k) =>
+                            Array.isArray(data.curves[k]) &&
+                            data.curves[k].length === 17 &&
+                            data.curves[k].every(Number.isFinite),
+                        )
+                      )
+                        throw Error();
+                      register({ voices: data.voices, curves: data.curves });
                       fail("");
                     } catch {
                       register(null);
                       fail(
-                        "Perfil inválido. Selecione o arquivo JSON de Alex.",
+                        "Perfil inválido. Selecione o novo arquivo Alex-HD-Web.json.",
                       );
                     }
                   }}
                 />
+              </label>
+
+              <small>
+                Primeiro uso • download de 980 MB. Mesmo frases curtas podem
+                levar vários minutos. Prefira um computador com memória livre e
+                Wi-Fi.
+              </small>
+              <label>
+                Leitura
+                <select
+                  value={style}
+                  onChange={(e) => setStyle(+e.target.value)}
+                >
+                  <option value="0">Conversa</option>
+                  <option value="1">Expressiva</option>
+                  <option value="2">Narração</option>
+                </select>
+              </label>
+              <label>
+                Interpretação
+                <select
+                  value={variation}
+                  onChange={(e) => setVariation(+e.target.value)}
+                >
+                  {[0, 1, 2].map((v) => (
+                    <option key={v} value={v}>
+                      Variação {v + 1}
+                    </option>
+                  ))}
+                </select>
               </label>
               {controls}
             </aside>
@@ -739,10 +798,10 @@ function App() {
         <footer className="row">
           <small>
             <i />
-            Alex · Português do Brasil
+            Alex HD · Português do Brasil
           </small>
           <small>
-            Primeira geração ≈ 170 MB ·{" "}
+            Primeira geração ≈ 980 MB ·{" "}
             <a href="https://github.com/Hypezera/vozora-ai">
               Código e licenças ↗
             </a>

@@ -101,23 +101,53 @@ export function normalize(text: string, dict: Record<string, string>) {
       ),
       () => v,
     );
-  return t.trim();
+  const accents: Record<string, string> = {
+    tambem: "também",
+    amanha: "amanhã",
+    otimo: "ótimo",
+    otima: "ótima",
+    ola: "olá",
+    parabens: "parabéns",
+    nao: "não",
+    coracao: "coração",
+    voces: "vocês",
+  };
+  return t
+    .trim()
+    .replace(/(?<!\p{L})emm+(?=\s*[!?])/giu, "hein")
+    .replace(
+      /(?<!\p{L})(tambem|amanha|otimo|otima|ola|parabens|nao|coracao|voces)(?!\p{L})/giu,
+      (m) => {
+        const v = accents[m.toLowerCase()];
+        return m[0] === m[0].toUpperCase()
+          ? v[0].toUpperCase() + v.slice(1)
+          : v;
+      },
+    );
 }
-export function splitText(t: string, limit = 155) {
+export function splitText(t: string, limit = 106) {
   const out: string[] = [];
-  for (const p of t.split(/\n+|(?<=[.!?;…])\s+/)) {
-    let s = p.trim();
+  for (const line of t.normalize("NFC").split(/\n+/)) {
+    let s = line
+      .trim()
+      .replace(/\.{3,}/g, "…")
+      .replace(/([!?])\1+/g, "$1")
+      .replace(/\s+/g, " ");
     while (s.length > limit) {
-      let n = s.lastIndexOf(", ", limit - 1) + 1;
-      if (n < limit / 2) n = s.lastIndexOf(" ", limit);
-      if (n < 1) n = limit;
-      out.push(s.slice(0, n));
-      s = s.slice(n).trim();
+      const window = s.slice(0, limit + 1);
+      let n = Array.from(window.matchAll(/[.!?…;]\s/g)).at(-1)?.index;
+      if (n === undefined)
+        n = Array.from(window.matchAll(/[:,]\s/g)).at(-1)?.index;
+      const cut =
+        n === undefined
+          ? window.lastIndexOf(" ") > 0
+            ? window.lastIndexOf(" ")
+            : limit
+          : n + 1;
+      out.push(s.slice(0, cut));
+      s = s.slice(cut).trim();
     }
     if (s) out.push(s);
   }
-  for (let i = out.length - 2; i >= 0; i--)
-    if (out[i].length < 10 && out[i].length + out[i + 1].length < limit)
-      out.splice(i, 2, out[i] + " " + out[i + 1]);
   return out;
 }

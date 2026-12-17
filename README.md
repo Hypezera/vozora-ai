@@ -2,9 +2,9 @@
 
 [**Abrir o estúdio de voz**](https://hypezera.github.io/vozora-ai/) · [Arquitetura e evolução](ARQUITETURA.md) · [Licença GPLv3](LICENSE)
 
-Demonstração gratuita de narração neural em português brasileiro. A única voz disponível é Alex. Carregue o arquivo JSON autorizado para gerar narrações. Escreva um trecho ou clique em **Usar exemplo** e depois em **Gerar narração**. Ouvir reproduz uma amostra sintetizada previamente. Ritmo natural ajusta a leitura pela pontuação. A onda representa os picos do áudio. Clique nela para navegar. Baixe WAV mono de 22,05 kHz ou MP3 de 96 kb/s antes de fechar a página.
+Demonstração gratuita de narração neural em português brasileiro. A única voz disponível é Alex. Carregue o perfil privado Alex-HD-Web.json para gerar narrações. Escreva um trecho ou clique em **Usar exemplo** e depois em **Gerar narração**. Ouvir reproduz uma amostra sintetizada previamente. Ritmo natural ajusta a leitura pela pontuação. A onda representa os picos do áudio. Clique nela para navegar. Baixe WAV mono de 24 kHz ou MP3 de 96 kb/s antes de fechar a página.
 
-A primeira geração baixa cerca de 170 MB antes de considerar compressão HTTP. Use um navegador moderno com WebAssembly SIMD e HTTPS. Em máquinas lentas, a geração pode levar mais tempo que a própria narração. Teste um parágrafo antes de enviar um capítulo ao motor. O limite por geração é de 8.000 caracteres de entrada e 15 minutos de áudio. O tempo indicado é estimado.
+A primeira geração baixa cerca de 980 MB antes de considerar compressão HTTP. Use um navegador moderno com WebAssembly SIMD e HTTPS. Mesmo poucos segundos de fala podem exigir vários minutos e muita memória. O armazenamento em cache depende de espaço e permissões. Teste um parágrafo antes de enviar um capítulo ao motor. O limite por geração é de 8.000 caracteres de entrada e 15 minutos de áudio. O tempo indicado é estimado.
 
 ## Privacidade
 
@@ -30,7 +30,8 @@ Defina PROFILE com o caminho de um perfil autorizado fora do repositório. O tes
 
 O projeto é distribuído sob [GPLv3](LICENSE), sem garantia. Uso comercial do código é permitido sob as condições da licença, inclusive fornecimento de código correspondente e preservação dos avisos ao redistribuir. A demonstração é gratuita e não comercial. Para oferecer um SaaS comercial, migre antes para uma hospedagem que o permita. Consulte os [limites do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
-- [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) e [conversor ONNX FP16](https://huggingface.co/moonbox-dev/OpenVoiceV2-ONNX/tree/1be2e319a10a88ff2d268eb1ec2977740df729f2) sob [MIT](notices/OpenVoice.txt). A licença do software não concede direitos sobre a identidade do locutor.
+- [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) e [pesos e tokenizer ONNX](https://huggingface.co/onnx-community/chatterbox-multilingual-ONNX/tree/452d3f434aa592098f1eedac9099f33642ab2da5). Licença MIT. A licença do modelo não concede direitos sobre a voz.
+- Componentes legados, fora do motor HD • [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) e [conversor ONNX FP16](https://huggingface.co/moonbox-dev/OpenVoiceV2-ONNX/tree/1be2e319a10a88ff2d268eb1ec2977740df729f2) sob [MIT](notices/OpenVoice.txt). A licença do software não concede direitos sobre a identidade do locutor.
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) e [variante ONNX, perfis e tokenizer](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231) sob [Apache 2.0](notices/Apache.txt). Pesos externos. Tokenizer copiado da mesma revisão. A licença do modelo não substitui direitos sobre textos, marcas ou uso de identidade vocal.
 - [ePhone 1.0.2](https://github.com/sjmik/ephone-js) com [eSpeak NG](https://github.com/espeak-ng/espeak-ng), GPLv3 ou posterior. [Pacote distribuído](https://registry.npmjs.org/ephone/-/ephone-1.0.2.tgz).
 - [ONNX Runtime Web 1.22.0](https://github.com/microsoft/onnxruntime/tree/v1.22.0) sob [MIT](notices/ORT.txt) e [avisos de terceiros](notices/ORTThirdParty.txt).
@@ -39,4 +40,6 @@ O projeto é distribuído sob [GPLv3](LICENSE), sem garantia. Uso comercial do c
 
 Não foram habilitados serviços pagos. Disponibilidade depende dos limites dos provedores, da rede e do aparelho. Não há garantia de operação contínua.
 Veja também o [relatório dos testes de navegador](VALIDACAO.md).
+
+
 

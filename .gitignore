@@ -11,3 +11,7 @@ public/local/
 !public/alex-demo.mp3
 !docs/alex-demo.mp3
 *perfil*.json
+
+*HD-Web*.json
+*.npz
+*.npy

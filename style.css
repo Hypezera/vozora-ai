@@ -672,3 +672,19 @@ textarea:focus {
   padding: 9px;
   cursor: pointer;
 }
+
+aside select {
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #8887;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 6px 0 13px;
+  font: inherit;
+}
+aside option {
+  color: #111;
+  background: white;
+}
