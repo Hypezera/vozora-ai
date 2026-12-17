@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+*.onnx
+*.bin
+*.wav
+*.mp3
+*.zip
+public/local/
+*.log

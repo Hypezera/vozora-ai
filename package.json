@@ -1,0 +1,29 @@
+{
+  "name": "vozora",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "vite build --base=./",
+    "dev": "vite"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "ephone": "^1.0.2",
+    "lucide-react": "^1.93.0",
+    "onnxruntime-web": "^1.22.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^7.3.8"
+  },
+  "private": true,
+  "license": "GPL-3.0-only"
+}
