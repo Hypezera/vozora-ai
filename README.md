@@ -37,3 +37,4 @@ O projeto é distribuído sob [GPLv3](LICENSE), sem garantia. Uso comercial do c
 - [React, React DOM, Scheduler e Lucide](notices/UI.md) sob MIT, ISC e termos dos ícones incluídos. Vite, Prettier, TypeScript e Playwright são ferramentas de desenvolvimento sob MIT ou Apache 2.0. Versões e integridade em package-lock.json.
 
 Não foram habilitados serviços pagos. Disponibilidade depende dos limites dos provedores, da rede e do aparelho. Não há garantia de operação contínua.
+Veja também o [relatório dos testes de navegador](VALIDACAO.md).
