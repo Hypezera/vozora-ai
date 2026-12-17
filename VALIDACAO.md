@@ -1,3 +1,11 @@
+# Validação da Alex Web 2
+
+Chrome em Windows com a interface compilada e downloads reais dos pesos. A prévia foi reproduzida antes da geração. A primeira síntese demorou 45,4 segundos no teste local. Para “Café?” em perfil móvel simulado de 390 × 844 com requisições ao Hub bloqueadas após o primeiro download, foram 7,2 segundos. O script verificou cancelamento, duração, energia, decodificação dos dois formatos e ausência de rolagem horizontal. A escuta de uma pergunta isolada e outra em contexto não garante pronúncia perfeita em outras frases.
+
+Execute npm test após npm run build. Defina SITE para testar o endereço público. Estes tempos são de uma máquina específica.
+
+## Histórico anterior à troca de voz
+
 # Validação da demonstração
 
 Teste em Windows com Chrome e Edge em perfis temporários, sem servidor de áudio. O Chrome leu os arquivos do build via interceptação Playwright e obteve o modelo real pela rede. O Edge acessou o GitHub Pages por HTTPS em sessão limpa. Nenhuma resposta de inferência foi simulada.

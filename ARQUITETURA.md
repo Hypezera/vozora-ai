@@ -1,30 +1,17 @@
 # Arquitetura e evolução da Vozora
 
-## Fluxo de uma narração
+## Alex Web 2
 
-1. O estúdio React em main.tsx mantém o texto fora do armazenamento permanente. A estimativa usa 0,41 segundo por palavra, velocidade e pausas extras. O tempo de execução depende da máquina.
-2. text.ts expande abreviações, datas brasileiras, horários, reais, percentuais e números antes de aplicar o dicionário por palavra ou expressão. É uma heurística. Revise telefones, siglas, datas inválidas, concordância e termos estrangeiros no laboratório.
-3. O segmentador prioriza frases, vírgulas e espaços, junta saudações curtas para evitar artefatos e limita trechos a 155 caracteres ou 96 em aparelhos que informam até 4 GB. A pausa controlada soma silêncio entre trechos. A pontuação também afeta o modelo.
-4. main.tsx envia uma tarefa por vez ao Web Worker engine.ts. O ePhone converte para IPA em pt-BR. tokenizer.json mapeia os símbolos compatíveis. O worker usa a sessão ONNX de um modelo por vez. Cancelar encerra o worker, liberando a sessão. A aplicação não chama speechSynthesis.
-5. Os arquivos vêm de uma revisão fixa no Hub. Cache Storage guarda pesos e perfis sob demanda, com verificação SHA-256. Uma entrada divergente é removida. Se faltar cota o navegador poderá baixar novamente. O cache não garante abertura da página sem internet.
-6. ONNX Runtime Web usa WebAssembly SIMD com uma thread, sem exigir isolamento entre origens. Aplica-se velocidade na entrada da rede e volume após a inferência. Pequenas rampas suavizam cortes. O encoder MP3 trabalha em blocos e o WAV usa PCM de 16 bits. O gráfico usa picos reais de 20 ms. O resultado anterior de cada posição é descartado ao substituí-lo.
-7. Não há sincronização. Só tema, catálogo, configurações, dicionário, histórico e avaliações vão para chaves vz.* no localStorage. Alterações nos controles são locais. Salve versões explicitamente antes de comparar. Cadastros de modelo e dicionário geram versões automaticamente. Restaurar cria outra versão sem apagar o histórico. Para adotar uma mudança global, altere os padrões nas fontes, teste com armazenamento limpo, revise e publique. Configurações salvas em navegadores antigos prevalecem.
+O estúdio público possui uma única voz. Configurações salvas anteriormente continuam oferecendo ajustes de pronúncia e parâmetros, sempre com o perfil atual. O laboratório permite comparar configurações locais. O cadastro de modelos externos está desativado nesta edição.
 
-## Decisão de motor
-
-| Opção | Decisão e evidência |
-|---|---|
-| Piper / VITS | Candidatos para aparelhos limitados. O [catálogo consultado](https://huggingface.co/4-alokk/piper-voices) traz opções masculinas brasileiras de cerca de 64 MB. Licenças devem ser verificadas voz a voz. Não foram distribuídas nem comparadas em escuta direta. |
-| [Kokoro ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Uma rede quantizada de 92.361.116 bytes atende aos dois perfis de 522.240 bytes cada. Dora e Alex passaram pela geração e escuta em português. Não foi estabelecida equivalência com os pesos de precisão completa. |
-| Fonemização | O pacote phonemizer 1.2.1 testado aceitou apenas identificadores ingleses. ePhone com o pacote roa reconheceu pt-BR. |
-| [WebGPU](https://onnxruntime.ai/docs/tutorials/web/ep-webgpu.html) | Experimento futuro. Comparar cobertura de operadores, inicialização, memória e tempo total contra WASM antes de habilitar. Sem aceleração GPU nesta versão. |
-
-A implementação usa TypeScript e CSS responsivo sem framework de estilos. O motor fica separado da tela pelo protocolo de mensagens. Uma entrada contém voz, trechos, velocidade, volume e pausa. Saídas contêm progresso por etapa, erro ou dois blobs, duração e picos. Um novo motor pode reutilizar esse contrato substituindo a implementação do worker. Para adicionar Piper, implemente seu fonemizador e seus tensores em módulo próprio, além de uma chave de motor no catálogo. Não carregue um Piper como se fosse Kokoro.
-
-## Admissão de novos modelos
-
-O formulário aceita apenas o contrato Kokoro atual. Verifique a origem, consentimento e permissão de redistribuição. Use HTTPS com CORS, URL imutável e SHA-256 de cada arquivo, conferido por fonte independente. Limite de 180 MB por arquivo. A entrada exige input_ids int64 [1,N], style float32 [1,256], speed float32 [1], mesmo vocabulário e primeira saída mono float32 de 24 kHz. O perfil binário deve ter 510 linhas de 256 floats. O teste de compatibilidade ocorre ao gerar. Para comparar revisões, mantenha o nome da voz, altere a versão, salve A antes de adicionar B e confira o nome efetivamente mostrado em A. Para reverter, restaure a versão anterior. Perfis diferentes não equivalem a um botão de expressividade. Este contrato não oferece um controle independente de variação vocal.
-
+- main.tsx mantém o texto em memória e envia os trechos ao worker. text.ts expande números e datas em português, aplica correções e divide a entrada. Nenhum texto é enviado ao servidor.
+- engine.ts carrega dois modelos ONNX em WebAssembly. Os downloads sob demanda têm verificação SHA-256 e cache do navegador. Cancelar encerra a tarefa e libera as sessões. A execução depende da memória e do suporte do aparelho.
+- ePhone gera fonemas em português brasileiro. Kokoro quantizado produz a fala intermediária a 24 kHz. timbre.ts reamostra o sinal e calcula o espectrograma com janela de Hann, FFT de 1.024 pontos e avanço de 256 amostras. OpenVoice aplica o timbre personalizado a cada trecho antes da reprodução.
+- O arquivo JSON local, fora do repositório, contém duas representações numéricas de 256 componentes, para a voz de origem e o timbre autorizado de destino. Não há MP3 de referência no repositório. A prévia estática é uma narração sintética. O visitante precisa fornecer o arquivo autorizado na aba. O conteúdo do perfil não vai ao servidor.
+- ritmo.ts trata as bordas silenciosas, o espaçamento e a curva final de perguntas e afirmações. O resultado é exportado em WAV mono de 16 bits a 22,05 kHz ou MP3 a 96 kb/s. O gráfico mostra picos de 20 ms.
+- Os modelos são pré-treinados. O motor HD de uso local é separado e tem outros requisitos de hardware. Não há servidor de síntese nem atualização automática de pesos.
+- A revisão de pesos e as licenças estão no README. Para trocar de modelo, valide o vocabulário, tensores e taxa de amostragem, gere um perfil compatível, atualize os hashes, execute os testes e revise a pronúncia antes de publicar.
+ 
 ## Avaliação e treinamento
 
 Use o mesmo texto, volume e dispositivo para A e B. Gere novamente os dois lados após editar o texto ou ajustes. Registre notas de 0 a 10 nos seis critérios e descreva exemplos de falhas, identificando a versão e o ajuste na sugestão. A média resume cada registro. Investigue primeiro as menores notas individuais. Correções de grafia, pausas, ritmo e perfil não modificam pesos.
@@ -45,3 +32,4 @@ A publicação é estática. Uma instância do navegador busca o site no Pages e
 A [documentação do Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-overview) indica que criar Spaces de computação exige plano pago, mesmo havendo hardware CPU Basic sem tarifa horária. Um Space estático não resolve inferência remota. Por isso não foi ativada nuvem. Caso surja capacidade gratuita sem cobrança automática, exigir escolha explícita antes de transmitir o texto, fila limitada, expiração, cancelamento e descarte ao entregar. Não contornar suspensão por inatividade.
 
 Recursos de restauração, transcrição, dublagem e afins ficam fora desta versão. Cada ferramenta futura poderá ter carregamento independente e worker próprio.
+

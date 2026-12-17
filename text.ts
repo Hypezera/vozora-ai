@@ -42,6 +42,11 @@ function num(n: number): string {
 export function normalize(text: string, dict: Record<string, string>) {
   let t = text
     .normalize("NFC")
+    .replace(/(?<!\p{L})cafe(?!\p{L})/giu, "café")
+    .replace(/(?<!\p{L})voce(?!\p{L})/giu, "você")
+    .replace(/[!?]{2,}/g, (m) => (m.includes("?") ? "?" : "!"))
+    .replace(/\.{3,}/g, "…")
+    .replace(/([,;:?!…])(?=\p{L})/gu, "$1 ")
     .replace(/\bDr\./gi, "doutor")
     .replace(/\bDra\./gi, "doutora")
     .replace(/\bSr\./gi, "senhor")

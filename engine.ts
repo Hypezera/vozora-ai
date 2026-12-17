@@ -1,9 +1,11 @@
+import { segmentSpeed, interval, finishVoice } from "./ritmo";
 import * as ort from "onnxruntime-web/wasm";
 import mjs from "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url";
 import wasm from "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url";
 import create, { roa } from "ephone";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import tokenizer from "./tokenizer.json";
+ort.env.logLevel = "error";
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = {
   mjs: new URL(mjs, self.location.href).href,
@@ -12,7 +14,9 @@ ort.env.wasm.wasmPaths = {
 let session: ort.InferenceSession,
   current = "",
   phone: Awaited<ReturnType<typeof create>>;
-const rate = 24000;
+import { convert } from "./timbre";
+let converter: ort.InferenceSession;
+const rate = 22050;
 function progress(label: string, p: number) {
   self.postMessage({ label, p });
 }
@@ -93,7 +97,9 @@ function header(count: number) {
     d.setUint16(k, v, true);
   return b;
 }
-self.onmessage = async ({ data: { voice, parts, speed, volume, pause } }) => {
+self.onmessage = async ({
+  data: { voice, parts, speed, volume, pause, profile, natural = true },
+}) => {
   try {
     if (!phone) {
       phone = await create(roa);
@@ -114,8 +120,22 @@ self.onmessage = async ({ data: { voice, parts, speed, volume, pause } }) => {
       });
       current = voice.hash;
     }
+    if (!converter) {
+      const weights = await file(
+        "https://huggingface.co/moonbox-dev/OpenVoiceV2-ONNX/resolve/1be2e319a10a88ff2d268eb1ec2977740df729f2/fp16/converter.onnx",
+        "22a79ab872d1fd3b9da5853f7725b97fddac1a6eee18f8478ea5d010973fa4c3",
+        35,
+        19,
+      );
+      progress("Preparando timbre de Alex", 55);
+      converter = await ort.InferenceSession.create(weights, {
+        executionProviders: ["wasm"],
+        enableCpuMemArena: false,
+        enableMemPattern: false,
+      });
+    }
     const styles = new Float32Array(
-      (await file(voice.url, voice.sha, 35, 2)).buffer,
+      (await file(voice.url, voice.sha, 56, 2)).buffer,
     );
     if (styles.length < 510 * 256) throw Error("Perfil incompatível");
     const pcm: BlobPart[] = [],
@@ -127,7 +147,7 @@ self.onmessage = async ({ data: { voice, parts, speed, volume, pause } }) => {
     for (let i = 0; i < parts.length; i++) {
       progress(
         "Narrando trecho " + (i + 1) + " de " + parts.length,
-        38 + (60 * i) / parts.length,
+        59 + (39 * i) / parts.length,
       );
       const ipa = phone
         .textToIpa(parts[i])
@@ -154,12 +174,30 @@ self.onmessage = async ({ data: { voice, parts, speed, volume, pause } }) => {
           styles.slice(offset, offset + 256),
           [1, 256],
         ),
-        speed: new ort.Tensor("float32", new Float32Array([speed]), [1]),
+        speed: new ort.Tensor(
+          "float32",
+          new Float32Array([segmentSpeed(parts[i], speed, natural)]),
+          [1],
+        ),
       });
-      const wave = result[session.outputNames[0]].data as Float32Array;
+      progress(
+        "Aplicando timbre · " + (i + 1) + " de " + parts.length,
+        59 + (39 * (i + 0.6)) / parts.length,
+      );
+      const wave = finishVoice(
+        await convert(
+          converter,
+          profile,
+          result[session.outputNames[0]].data as Float32Array,
+        ),
+        parts[i],
+        natural,
+      );
       const samples = new Int16Array(
         wave.length +
-          (i + 1 === parts.length ? 0 : Math.round((rate * pause) / 1000)),
+          (i + 1 === parts.length
+            ? 0
+            : Math.round((rate * interval(parts[i], pause, natural)) / 1000)),
       );
       for (let j = 0; j < wave.length; j++) {
         const x =

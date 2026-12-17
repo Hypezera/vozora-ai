@@ -25,8 +25,7 @@ import {
 import { voices, type Voice } from "./voices";
 import { normalize, splitText } from "./text";
 import "./style.css";
-const example =
-  "Já pensou em dar voz às suas ideias? Com a Vozora, cada palavra ganha vida. Escreva seu texto e ouça a história começar.";
+const example = "Oi, tudo bem? Que tal um café? Se quiser, eu faço agora.";
 const criteria = [
   "Naturalidade",
   "Clareza",
@@ -41,6 +40,7 @@ const defaults = {
   speed: 1,
   volume: 1,
   pause: 250,
+  natural: true,
 };
 type Config = typeof defaults;
 type Clip = {
@@ -163,22 +163,25 @@ function App() {
   const [dark, theme] = stored("dark", false),
     [lab, open] = useState(false),
     [text, edit] = useState("");
-  const [cfg, save] = stored("config", defaults),
+  const [saved, save] = stored("config", defaults),
     [history, versions] = stored<Version[]>("versions", [
       { date: "Original", config: defaults },
     ]),
     [reviews, rate] = stored<Evaluation[]>("reviews", []);
-  const [index, select] = useState(0),
+  const [profile, register] = useState<{
+    source: number[];
+    target: number[];
+  } | null>(null);
+  const [listening, setListening] = useState(false),
     [compare, setCompare] = useState(0),
     [busy, status] = useState<{ label: string; p: number } | null>(null),
     [error, fail] = useState(""),
     [clips, setClips] = useState<Record<string, Clip>>({});
   const worker = useRef<Worker | null>(null),
     panel = useRef<HTMLDivElement>(null);
-  const active = cfg.voices[index]?.active
-    ? index
-    : cfg.voices.findIndex((v) => v.active);
-  const voice = cfg.voices[active],
+  const cfg = { ...saved, voices };
+  const demo = useRef<HTMLAudioElement>(null);
+  const voice = voices[0],
     normalized = normalize(text, cfg.dict),
     parts = splitText(normalized);
   const seconds = Math.round(
@@ -190,20 +193,18 @@ function App() {
     worker.current = null;
     status(null);
   }
-  function generate(v: Voice, c: Config, slot = "studio", preview = false) {
+  function generate(v: Voice, c: Config, slot = "studio") {
     if (busy) return;
+    if (!profile)
+      return fail(
+        "Carregue o perfil autorizado de Alex no estúdio antes de gerar.",
+      );
     fail("");
+    demo.current?.pause();
     const small = (navigator as any).deviceMemory <= 4;
     const phrases = splitText(
-      normalize(
-        preview
-          ? "Olá! Eu sou " +
-              v.name +
-              ". Esta é uma amostra da minha voz em português brasileiro."
-          : text || example,
-        c.dict,
-      ),
-      small ? 96 : 155,
+      normalize(text || example, c.dict),
+      small ? 75 : 116,
     );
     if (!phrases.length || !/[\p{L}]/u.test(phrases.join(" ")))
       return fail("Inclua palavras no texto.");
@@ -240,11 +241,7 @@ function App() {
         const clip = {
           ...data,
           title:
-            (preview
-              ? "Prévia · "
-              : slot === "studio"
-                ? "Narração · "
-                : slot + " · ") +
+            (slot === "studio" ? "Narração · " : slot + " · ") +
             v.name +
             " · " +
             v.version,
@@ -257,18 +254,15 @@ function App() {
             block: "nearest",
             behavior: "smooth",
           });
-          if (preview)
-            panel.current
-              ?.querySelector("audio")
-              ?.play()
-              .catch(() => {});
         }, 100);
       };
       w.postMessage({
         voice: v,
+        profile,
         parts: phrases,
         speed: c.speed,
         pause: c.pause,
+        natural: c.natural ?? true,
         volume: c.volume,
       });
     } catch (e) {
@@ -283,25 +277,8 @@ function App() {
     ]);
     save(config);
   }
-  function add(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<
-      string,
-      string
-    >;
-    if (cfg.voices.some((v) => v.name === f.name && v.version === f.version))
-      return alert("Escolha outra versão.");
-    snapshot({
-      ...cfg,
-      voices: [...cfg.voices, { ...f, active: true } as Voice],
-    });
-    select(cfg.voices.length);
-    e.currentTarget.reset();
-  }
   const old = history[compare].config,
-    prior =
-      old.voices.find((v) => v.name === voice.name) ??
-      old.voices.find((v) => v.active)!;
+    prior = voices[0];
   const sliders = [
     [
       "speed",
@@ -333,6 +310,18 @@ function App() {
   ] as const;
   const controls = (
     <>
+      <label className="cadence">
+        <span>
+          <b>Ritmo natural</b>
+          <small>Segue a pontuação do texto</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={cfg.natural ?? true}
+          onChange={(e) => save({ ...cfg, natural: e.target.checked })}
+        />
+      </label>
       {sliders.map(([key, label, min, max, step, Icon, value]) => (
         <label className="slider" key={key}>
           <span className="row">
@@ -471,39 +460,81 @@ function App() {
             <aside className="card">
               <h2>
                 <SlidersHorizontal />
-                Configurações de voz
+                Voz e ritmo
               </h2>
-              <div className="voices">
-                {cfg.voices.map(
-                  (v, i) =>
-                    v.active && (
-                      <div
-                        key={i}
-                        className={"voice " + (active === i ? "chosen" : "")}
-                      >
-                        <button
-                          aria-pressed={active === i}
-                          onClick={() => select(i)}
-                        >
-                          <span className={"orb color" + (i % 2)} />
-                          <div>
-                            <b>{v.name}</b>
-                            <small>{v.gender} · BR</small>
-                          </div>
-                          {active === i && <Check />}
-                        </button>
-                        <button
-                          disabled={!!busy}
-                          className="round"
-                          aria-label={"Prévia de " + v.name}
-                          onClick={() => generate(v, cfg, "studio", true)}
-                        >
-                          <Play fill="currentColor" />
-                        </button>
-                      </div>
-                    ),
-                )}
+              <div className="profile">
+                <audio
+                  ref={demo}
+                  preload="none"
+                  src="./alex-demo.mp3"
+                  onPause={() => setListening(false)}
+                  onPlay={() => setListening(true)}
+                />
+                <span className="avatar">
+                  <AudioLines />
+                </span>
+                <div>
+                  <b>Alex</b>
+                  <small>Português do Brasil</small>
+                </div>
+                <button
+                  aria-label="Prévia de Alex"
+                  disabled={!!busy}
+                  onClick={() => {
+                    const d = demo.current!;
+                    if (!d.paused) d.pause();
+                    else {
+                      panel.current
+                        ?.querySelectorAll("audio")
+                        .forEach((a) => a.pause());
+                      d.play().catch(() =>
+                        fail("Prévia indisponível. Verifique sua conexão."),
+                      );
+                    }
+                  }}
+                >
+                  {listening ? <Pause /> : <Play fill="currentColor" />}
+                  {listening ? "Pausar" : "Ouvir"}
+                </button>
               </div>
+              <label className="importVoice">
+                <b>
+                  {profile ? "Perfil carregado" : "Carregar perfil de Alex"}
+                </b>
+                <small>
+                  Escolha o arquivo JSON autorizado. Ele fica só nesta aba.
+                </small>
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      if (f.size > 30000) throw Error();
+                      const data = JSON.parse(await f.text());
+                      if (
+                        ![data.source, data.target].every(
+                          (arr) =>
+                            Array.isArray(arr) &&
+                            arr.length === 256 &&
+                            arr.every(
+                              (n) => Number.isFinite(n) && Math.abs(n) < 100,
+                            ),
+                        )
+                      )
+                        throw Error();
+                      register({ source: data.source, target: data.target });
+                      fail("");
+                    } catch {
+                      register(null);
+                      fail(
+                        "Perfil inválido. Selecione o arquivo JSON de Alex.",
+                      );
+                    }
+                  }}
+                />
+              </label>
               {controls}
             </aside>
           </div>
@@ -540,22 +571,7 @@ function App() {
                   {prior.name} {prior.version} · {old.speed}× ·{" "}
                   {Math.round(old.volume * 100)}% · {old.pause} ms
                 </p>
-                <label>
-                  B · Voz atual
-                  <select
-                    value={active}
-                    onChange={(e) => select(+e.target.value)}
-                  >
-                    {cfg.voices.map(
-                      (v, i) =>
-                        v.active && (
-                          <option key={i} value={i}>
-                            {v.name} {v.version}
-                          </option>
-                        ),
-                    )}
-                  </select>
-                </label>
+                <p>B · Alex com os ajustes atuais</p>
                 {controls}
                 <div className="actions">
                   <button
@@ -586,8 +602,7 @@ function App() {
                   </button>
                   <button
                     onClick={() => {
-                      snapshot(old);
-                      select(0);
+                      snapshot({ ...old, voices });
                     }}
                   >
                     <RotateCcw />
@@ -596,68 +611,6 @@ function App() {
                 </div>
               </section>
               <aside className="card">
-                <h2>Catálogo de vozes</h2>
-                {cfg.voices.map((v, i) => (
-                  <label className="row" key={i}>
-                    {v.name} · {v.version}
-                    <input
-                      type="checkbox"
-                      checked={v.active}
-                      disabled={
-                        v.active &&
-                        cfg.voices.filter((x) => x.active).length === 1
-                      }
-                      onChange={() =>
-                        snapshot({
-                          ...cfg,
-                          voices: cfg.voices.map((x, j) =>
-                            i === j ? { ...x, active: !x.active } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                ))}
-                <details>
-                  <summary>Adicionar modelo Kokoro ONNX</summary>
-                  <form onSubmit={add}>
-                    <p>
-                      Somente fontes HTTPS confiáveis com CORS. Verifique a
-                      licença e a autorização da voz. O host recebe o IP ao
-                      baixar.
-                    </p>
-                    {Object.entries({
-                      name: "Nome",
-                      version: "Versão",
-                      license: "Licença e origem",
-                      model: "URL do ONNX",
-                      hash: "SHA-256 do ONNX",
-                      url: "URL do perfil .bin",
-                      sha: "SHA-256 do perfil",
-                    }).map(([k, l]) => (
-                      <input
-                        key={k}
-                        placeholder={l}
-                        name={k}
-                        required
-                        pattern={
-                          ["sha", "hash"].includes(k)
-                            ? "[0-9a-fA-F]{64}"
-                            : ["model", "url"].includes(k)
-                              ? "https://.+"
-                              : ".*\\S.*"
-                        }
-                        maxLength={500}
-                      />
-                    ))}
-                    <select name="gender">
-                      <option>Feminina</option>
-                      <option>Masculina</option>
-                      <option>Outra</option>
-                    </select>
-                    <button className="primary">Adicionar voz</button>
-                  </form>
-                </details>
                 <h2>Dicionário de pronúncias</h2>
                 {Object.entries(cfg.dict).map(([k, v]) => (
                   <div className="row" key={k}>
@@ -786,10 +739,10 @@ function App() {
         <footer className="row">
           <small>
             <i />
-            Kokoro 82M · Português do Brasil
+            Alex · Português do Brasil
           </small>
           <small>
-            Primeiro uso ≈ 105 MB ·{" "}
+            Primeira geração ≈ 170 MB ·{" "}
             <a href="https://github.com/Hypezera/vozora-ai">
               Código e licenças ↗
             </a>

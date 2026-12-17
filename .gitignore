@@ -8,3 +8,6 @@ dist/
 *.zip
 public/local/
 *.log
+!public/alex-demo.mp3
+!docs/alex-demo.mp3
+*perfil*.json

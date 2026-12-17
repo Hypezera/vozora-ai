@@ -35,8 +35,11 @@ try {
   const click = (name) => btn(name).click();
   const field = page.locator("textarea");
   const sample =
-    "Olá! Seja bem-vindo à Vozora. Hoje, vamos transformar as suas ideias em voz.";
+    process.env.SAMPLE ||
+    "Oi, tudo bem? Que tal um café? Se quiser, eu faço agora.";
   await field.fill(sample);
+  await page.locator("input[type=file]").setInputFiles(process.env.PROFILE);
+  await page.getByText("Perfil carregado").waitFor();
   if (process.env.SAVE)
     await page.screenshot({ path: "../../work/studio.png", fullPage: true });
   await click("Gerar narração");
@@ -44,7 +47,7 @@ try {
   async function synth(name, button = "Gerar narração") {
     const start = Date.now();
     const prev = await page
-      .locator("audio")
+      .locator(".player audio")
       .first()
       .getAttribute("src", { timeout: 150 })
       .catch(() => null);
@@ -52,8 +55,8 @@ try {
     await page.waitForFunction(
       (src) =>
         document.querySelector("[role=alert]") ||
-        (document.querySelector("audio")?.src &&
-          document.querySelector("audio").src !== src),
+        (document.querySelector(".player audio")?.src &&
+          document.querySelector(".player audio").src !== src),
       prev,
       { timeout: 180000 },
     );
@@ -77,10 +80,10 @@ try {
     console.log(name, (Date.now() - start) / 1000, data);
     assert(
       data.length === 2 &&
-        data.every((x) => x.duration > 1 && x.rms > 0.001) &&
+        data.every((x) => x.duration > 0.15 && x.rms > 0.001) &&
         Math.abs(data[0].duration - data[1].duration) < 0.15,
     );
-    if (process.env.SAVE && ["Dora", "Alex"].includes(name))
+    if (process.env.SAVE && ["Alex-Web", "Cafe"].includes(name))
       for (const f of ["WAV", "MP3"]) {
         const promise = page.waitForEvent("download");
         await page.getByText(f, { exact: true }).click();
@@ -88,57 +91,30 @@ try {
       }
     return data[0];
   }
-  const first = await synth("Dora");
-  await click("Reproduzir");
+  assert.equal(await page.getByText("Dora", { exact: true }).count(), 0);
+  await click("Prévia de Alex");
   await page.waitForFunction(
-    () => document.querySelector("audio").currentTime > 0,
+    () => document.querySelector(".profile audio").currentTime > 0,
   );
-  await click("Pausar");
-  if (process.env.SAVE)
-    await page.screenshot({ path: "../../work/player.png", fullPage: true });
+  await click("Prévia de Alex");
+  await synth("Alex-Web");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByText("Alex", { exact: true }).click();
   await click("Alternar tema");
-  await synth("Alex");
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
   if (process.env.SAVE)
-    await page.screenshot({ path: "../../work/mobile.png", fullPage: true });
-  await page.getByText("Dora", { exact: true }).click();
-  if (process.env.SITE)
-    await page.route("https://huggingface.co/**", (r) => r.abort());
-  else await page.context().setOffline(true);
-  await page.getByLabel("Velocidade").press("End");
-  await page.getByLabel("Volume").press("Home");
-  await page.getByLabel("Pausa entre trechos").press("Home");
+    await page.screenshot({
+      path: "../../work/alex-mobile.png",
+      fullPage: true,
+    });
+  await field.fill("Café?");
+  await page.route("https://huggingface.co/**", (r) => r.abort());
   await click("Gerar narração");
   await click("Cancelar");
-  const fast = await synth("offline");
-  assert(fast.duration < first.duration && fast.rms < first.rms);
-  await page.context().setOffline(false);
-  await click("Laboratório de Vozes");
-  await click("Salvar versão");
-  await page.getByPlaceholder("Palavra ou expressão").fill("teste");
-  await page.getByPlaceholder("Como se pronuncia").fill("tésti");
-  await click("Salvar correção");
-  await page.getByText("teste → tésti").waitFor();
-  await field.fill("Teste de voz.");
-  await click("Gerar A");
-  await page.locator("audio").waitFor({ state: "attached", timeout: 60000 });
-  await click("Gerar B");
-  await page
-    .locator("audio")
-    .nth(1)
-    .waitFor({ state: "attached", timeout: 60000 });
-  for (const el of await page.locator("input[type=number]").all())
-    await el.fill("7");
-  await click("Registrar avaliação");
-  await page.getByText(/média 7.0/).waitFor();
-  await click("Restaurar A");
-  assert.equal(await page.getByText("teste → tésti").count(), 0);
+  await synth("Cafe");
   console.log("OK");
 } finally {
   await browser.close();

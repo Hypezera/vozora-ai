@@ -5,16 +5,9 @@ const shared = {
   hash: "FBAE9257E1E05FFC727E951EF9B9C98418E6D79F1C9B6B13BD59F5C9028A1478",
   active: true,
   license: "Apache-2.0",
-  version: "1.0",
+  version: "Web 2",
 };
 export const voices = [
-  {
-    ...shared,
-    name: "Dora",
-    gender: "Feminina",
-    url: root + "voices/pf_dora.bin",
-    sha: "3DA7B5B2D91847EBF5646F57631AF6ECECAE3C29A89CD300F06EDF9AA6CFE9EE",
-  },
   {
     ...shared,
     name: "Alex",

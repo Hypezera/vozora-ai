@@ -568,3 +568,107 @@ textarea:focus {
 .lab textarea:focus {
   border-color: var(--accent);
 }
+
+.profile,
+.cadence,
+.avatar {
+  display: flex;
+  align-items: center;
+}
+.profile {
+  gap: 12px;
+  margin: 23px 0 20px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 13px;
+}
+.profile button {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 13px;
+}
+.profile button svg {
+  width: 14px;
+}
+.avatar {
+  justify-content: center;
+  background: linear-gradient(135deg, #ffae6c, #ec451f);
+  height: 46px;
+  width: 46px;
+  border-radius: 50%;
+  color: white;
+  flex: none;
+}
+.avatar svg {
+  width: 29px;
+  height: 29px;
+}
+.profile b {
+  font-size: 17px;
+}
+.profile small,
+.cadence small {
+  font-size: 12px;
+}
+.cadence {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 17px;
+  cursor: pointer;
+}
+.cadence b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cadence input {
+  appearance: none;
+  width: 40px;
+  height: 24px;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 24px;
+  cursor: pointer;
+}
+.cadence input:checked {
+  background: var(--accent);
+}
+.cadence input:before {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  content: "";
+  transition: 0.15s;
+}
+.cadence input:checked:before {
+  transform: translateX(16px);
+}
+@media (max-width: 380px) {
+  .profile {
+    gap: 7px;
+    padding: 10px;
+  }
+  .profile small {
+    font-size: 11px;
+  }
+}
+.importVoice {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  margin: 0 0 20px;
+}
+.importVoice input {
+  width: 100%;
+  font-size: 12px;
+}
+.importVoice input::file-selector-button {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px;
+  cursor: pointer;
+}
